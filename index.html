@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Fork Off!: a Christmas shooter</title>
+<title>Fork the Halls: a Christmas shooter</title>
 <meta name="description" content="The cook is hurling Christmas dinner. Fight back with forks!">
 <meta name="theme-color" content="#14203f">
 <!-- Facebook needs absolute addresses here. Change them if the game is hosted elsewhere. -->
 <meta property="og:type" content="website">
-<meta property="og:title" content="Fork Off!: can you beat my score?">
+<meta property="og:title" content="Fork the Halls: can you beat my score?">
 <meta property="og:description" content="The cook is hurling Christmas dinner. Fight back with forks!">
-<meta property="og:image" content="https://leonarduk.github.io/fork-off/cover.png">
+<meta property="og:image" content="https://leonarduk.github.io/fork-the-halls/cover.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
@@ -34,7 +34,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var
 .panel>*{flex-shrink:0}
 #start{padding-top:104px;padding-bottom:calc(100vh - min(100vh,172.5vw) + 116px)}
 #end{background:rgba(20,32,63,.9)}
-#logo{display:block;height:auto;width:min(238px,62vw);image-rendering:pixelated}
+#logo{display:block;height:auto;width:min(330px,86vw);image-rendering:pixelated}
 p{margin:0;font-size:16px;line-height:1.5;max-width:25em}
 #final{font-size:76px;line-height:1;color:var(--gold)}
 #verdict{font-size:24px}
@@ -44,14 +44,14 @@ p{margin:0;font-size:16px;line-height:1.5;max-width:25em}
 .main{background:var(--red);color:#fff;box-shadow:0 5px 0 #8c1c28;font-size:20px}
 .main:active{box-shadow:0 1px 0 #8c1c28}
 button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
-@media (max-height:560px){.panel,#start{gap:9px;padding:12px}#final{font-size:48px}#logo{width:144px}.btn{min-height:44px}}
+@media (max-height:560px){.panel,#start{gap:9px;padding:12px}#final{font-size:48px}#logo{width:230px}.btn{min-height:44px}}
 </style>
 </head>
 <body>
 <canvas id="c" aria-label="Game area. Arrow keys move, Space fires. On a phone, drag to move."></canvas>
 <div id="hud" hidden><span id="score">0</span><span id="beat"></span></div>
 <section id="start" class="panel">
- <canvas id="logo" role="img" aria-label="Fork Off!"></canvas>
+ <canvas id="logo" role="img" aria-label="Fork the Halls"></canvas>
  <p id="intro">The cook is hurling Christmas dinner. Fight back with forks before you get too full!</p>
  <button id="play" class="btn main">Play</button>
  <p id="how"></p>
@@ -121,11 +121,13 @@ SPRITE.diner = Array.from({length: FULL + 1}, (_, k) => {
 });
 const BITES = ['', 'Munch!', 'Getting full...', 'Trousers feel tight', 'One more bite and...', 'BUUURP!'];
 const GLYPH = {F:['###','#..','##.','#..','#..'], O:['####','#..#','#..#','#..#','####'], R:['###.','#..#','###.','#.#.','#..#'],
-  K:['#..#','#.#.','##..','#.#.','#..#'], '!':['#','#','#','.','#']};
+  K:['#..#','#.#.','##..','#.#.','#..#'], T:['###','.#.','.#.','.#.','.#.'], H:['#..#','#..#','####','#..#','#..#'], E:['###','#..','##.','#..','###'],
+  A:['####','#..#','####','#..#','#..#'], L:['#..','#..','#..','#..','###'], S:['###','#..','###','..#','###']};
 function logo(c) {                                   // chunky letters with snow settled on top
-  c.width = 18; c.height = 16; const g = c.getContext('2d');
-  [['FORK', 0, 2, '#d8343b'], ['OFF!', 2, 10, '#5fae4e']].forEach(([word, x, y, color]) => {
+  c.width = 32; c.height = 16; const g = c.getContext('2d');
+  [['FORK THE', 0, 2, '#d8343b'], ['HALLS', 5, 10, '#5fae4e']].forEach(([word, x, y, color]) => {
     for (const ch of word) {
+      if (ch === ' ') { x++; continue; }
       const a = GLYPH[ch];
       a.forEach((row, j) => [...row].forEach((v, i) => {
         if (v !== '#') return;
@@ -139,8 +141,8 @@ function logo(c) {                                   // chunky letters with snow
 
 // Some in-app browsers block storage, so never rely on it.
 const store = {
-  get(k){ try { return localStorage.getItem('forkoff.' + k); } catch { return null; } },
-  set(k, v){ try { localStorage.setItem('forkoff.' + k, v); } catch {} }
+  get(k){ try { return localStorage.getItem('forkthehalls.' + k); } catch { return null; } },
+  set(k, v){ try { localStorage.setItem('forkthehalls.' + k, v); } catch {} }
 };
 const beatText = new URLSearchParams(location.search).get('b') || '';
 const beat = /^\d{1,7}$/.test(beatText) ? +beatText : null;      // challenge link: ?b=<score to beat>

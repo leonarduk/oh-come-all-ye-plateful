@@ -1,8 +1,8 @@
-# Fork Off!
+# Fork the Halls
 
 A small Christmas arcade game. The cook is hurling Christmas dinner: fight back with forks before you get too full.
 
-**Play it: https://leonarduk.github.io/fork-off/**
+**Play it: https://leonarduk.github.io/fork-the-halls/**
 
 - Phone: drag to move. Forks fly while you hold.
 - Computer: arrow keys move, Space fires.
