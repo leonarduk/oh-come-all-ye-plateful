@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jingle Siege: a Christmas shooter</title>
+<meta name="description" content="The cook is hurling Christmas dinner. Fight back with forks!">
+<meta name="theme-color" content="#14203f">
+<!-- Facebook needs absolute addresses here. Change them if the game is hosted elsewhere. -->
+<meta property="og:type" content="website">
+<meta property="og:title" content="Jingle Siege: can you beat my score?">
+<meta property="og:description" content="The cook is hurling Christmas dinner. Fight back with forks!">
+<meta property="og:image" content="https://leonarduk.github.io/jingle-siege/cover.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='18' r='13' fill='%237a4327'/><path d='M4 14a13 13 0 0 1 24 0l-5 4-4-3-5 4-4-3z' fill='%23f2f6fb'/><circle cx='16' cy='5' r='3' fill='%23d8343b'/></svg>">
+<style>
+:root{--night:#14203f;--snow:#f2f6fb;--red:#d8343b;--green:#2f8a55;--gold:#f5c24b}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--snow);
+ font-family:ui-monospace,Consolas,Menlo,"Courier New",monospace;font-weight:700;
+ -webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#c{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#hud{position:fixed;left:50%;transform:translateX(-50%);width:min(100%,64.5vh);top:env(safe-area-inset-top);
+ padding:12px 14px;display:flex;gap:14px;font-size:20px;pointer-events:none}
+#beat{color:var(--gold)}
+#mute{position:fixed;right:calc(4px + env(safe-area-inset-right));top:env(safe-area-inset-top);
+ min-height:44px;padding:0 10px;border:0;background:none;color:var(--snow);font:inherit;font-size:14px;cursor:pointer}
+.panel{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;gap:14px;
+ padding:24px;text-align:center;overflow:auto}
+.panel>:first-child{margin-top:auto}.panel>:last-child{margin-bottom:auto}
+.panel>*{flex-shrink:0}
+#start{padding-top:104px;padding-bottom:calc(100vh - min(100vh,172.5vw) + 116px)}
+#end{background:rgba(20,32,63,.9)}
+#logo{display:block;height:auto;width:min(330px,86vw);image-rendering:pixelated}
+p{margin:0;font-size:16px;line-height:1.5;max-width:25em}
+#final{font-size:76px;line-height:1;color:var(--gold)}
+#verdict{font-size:24px}
+.btn{display:block;width:min(300px,100%);min-height:52px;border:0;border-radius:4px;background:var(--snow);
+ color:var(--night);font:inherit;font-size:17px;cursor:pointer;box-shadow:0 5px 0 #9fb2cf}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 #9fb2cf}
+.main{background:var(--red);color:#fff;box-shadow:0 5px 0 #8c1c28;font-size:20px}
+.main:active{box-shadow:0 1px 0 #8c1c28}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media (max-height:560px){.panel,#start{gap:9px;padding:12px}#final{font-size:48px}#logo{width:200px}.btn{min-height:44px}}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Game area. Arrow keys move, Space fires. On a phone, drag to move."></canvas>
+<div id="hud" hidden><span id="score">0</span><span id="beat"></span></div>
+<section id="start" class="panel">
+ <canvas id="logo" role="img" aria-label="Jingle Siege"></canvas>
+ <p id="intro">The cook is hurling Christmas dinner. Fight back with forks before he gets too full!</p>
+ <button id="play" class="btn main">Play</button>
+ <p id="how"></p>
+</section>
+<section id="end" class="panel" hidden>
+ <div id="verdict" role="status"></div>
+ <div id="final"></div>
+ <p id="detail"></p>
+ <button id="again" class="btn main">Play again</button>
+ <button id="fb" class="btn">Challenge on Facebook</button>
+ <button id="copy" class="btn">Copy challenge link</button>
+</section>
+<button id="mute">Sound on</button>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const COLORS = {r:'#d8343b', R:'#8c1c28', g:'#5fae4e', G:'#2b6b3f', w:'#f2f6fb', k:'#141a2e', b:'#c67a3c', B:'#7a4327',
+  y:'#f5c24b', p:'#f3c1a0', l:'#9fd0ee', v:'#8e5bc0', o:'#edc27a', O:'#b9803a', s:'#c9d5e4', u:'#3f7fd0', n:'#ee8434'};
+const PX = 2.5, WIDTH = 400, TAU = Math.PI * 2;
+
+// ---------- pixel art: one letter per pixel ----------
+const ART = {
+  pie: ['.....yy.....','...oyyyyo...','..oowyywoo..','.owooooooow.','oooowoowoooo','OoOoOoOoOoOo','.OwkOOOOkwO.','.OwwOOOOwwO.','..OOkkkkOO..','..OOOOOOOO..',
+    ['..k......k..','....k..k....']],
+  ginger: ['....bbbb....','...bbbbbb...','...bkbbkb...','...bwwwwb...','....bbbb....',['.bbbbbbbbbb.','w..bbbbbb..w'],['w..bbrrbb..w','.bbbbrrbbbb.'],'...bbbbbb...','...bbrrbb...',
+    ['..bbb..bbb..','...bb..bb...'],['..www..www..','...ww..ww...']],
+  sprout: ['...gggggg...','..gGggggGg..','.ggGggggGgg.','.gwwggggwwg.','.gwkggggkwg.','.gGggggggGg.','.gGgkkkkgGg.','..gGggggGg..','...gggggg...',
+    ['..GG....GG..','....GGGG....']],
+  pudding: ['...GGrrGG...','....wwww....','..wwwwwwww..','.wwwwwwwwww.','.wwBwwBwwBw.','BBwkBBBBkwBB','BBwwBBBBwwBB','BBBBBBBBBBBB','BBBkkkkkkBBB','.BBBBBBBBBB.',
+    ['..kk....kk..','....kkkk....']],
+  turkey: ['......bbbb......','....bbbbbbbb....','...bybbbbbbbb...','..bybbbbbbbbbbb.','..bbbbBBbbbbbbbw','...bbbbbBbbbb.ww','....bbbbbbbb....','..gggGggggGggg..'],
+  diner: ['.......rrrr.......','......rrrrrrr.....','.....rrrrrrrrww...','.....wwwwwwwwww...','.....pppppppp.....','.....pwkppwkp.....','....pppprrpppp....','....pppkkkkppp....','.....pprrrrpp.....','...uuupppppuuuu...','..uuuuwwwwwwuuuu..','.uuuuuwwwwwwuuuuu.','.uuuuuuwwwwuuuuuu.','ppuwuuwuwwuwuuwupp','ppuuuuuuuuuuuuuupp','.uuwuuwuuuuwuuwuu.','..uuuuuuuuuuuuuu..','...kkkkkkkkkkkk...','....BBB....BBB....'],
+  fork: ['s.s.s','s.s.s','s.s.s','sssss','.sss.','..s..','..s..','..s..','..s..'],
+  cook: ['.....wwwwww.....','....wwwwwwww....','....wwwwwwww....','.....wwwwww.....','.....wlwwlw.....',['.....pppppp.....','pp...pppppp...pp'],['.....kkppkk.....','pp...kkppkk...pp'],
+    ['.....pwkpwk.....','ww...pwkpwk...ww'],['.....pppppp.....','ww...pppppp...ww'],['.....kkkkkk.....','.ww..kkkkkk..ww.'],['....wwprrpww....','..wwwwprrpwwww..'],['..wwwwwwwwwwww..','...wwwwwwwwww...'],
+    ['.wwwwrrrrrrwwww.','....wrrrrrrw....'],['.pp.wrrrrrrw.pp.','....wrrrrrrw....'],'ssssssssssssssss','.s.s.s.s.s.s.s..','.ssssssssssssss.','..kk........kk..','..kk........kk..'],
+  carrot: ['.g.g.','..g..','.nnn.','.nnn.','.nnn.','..n..','..n..'],
+  potato: ['.oooo.','oowooo','oooooO','ooooOO','.OOOO.'],
+  minisprout: ['.gggg.','gGggwg','ggGggg','gggGgg','.gGgg.'],
+  cane: ['.rw','r.r','w..','r..','w..','r..','w..'],
+  gift: ['.yy..yy.','..yyyy..','vvvyyvvv','vvvyyvvv','yyyyyyyy','vvvyyvvv','vvvyyvvv','vvvyyvvv']
+};
+function paint(rows) {
+  const c = document.createElement('canvas'); c.width = Math.max(...rows.map(r => r.length)); c.height = rows.length;
+  const g = c.getContext('2d');
+  rows.forEach((row, y) => [...row].forEach((ch, x) => { if (COLORS[ch]) { g.fillStyle = COLORS[ch]; g.fillRect(x, y, 1, 1); } }));
+  return c;
+}
+const SPRITE = {};
+for (const k in ART) SPRITE[k] = [0, 1].map(f => paint(ART[k].map(r => Array.isArray(r) ? r[f] : r)));
+// The diner gets fatter with every bite: widen the jumper, then let the belly hang out below it.
+const FULL = 5, girth = k => Math.round(k * 1.6);
+SPRITE.diner = Array.from({length: FULL + 1}, (_, k) => {
+  const rows = ART.diner, n = girth(k), W = 18 + 2 * n, out = [];
+  rows.forEach((row, y) => {
+    const add = y < 7 ? 0 : y < 9 ? Math.min(k, 2) : y === 9 ? Math.round(n * .5) : y === 10 ? Math.round(n * .8) : y < 17 ? n : Math.round(n * .7);
+    let wide = row.slice(0, 5) + row[5].repeat(add) + row.slice(5, 13) + row[12].repeat(add) + row.slice(13);
+    if (y === 18) wide = row.slice(0, 8) + '.'.repeat(2 * Math.min(k, 3)) + row.slice(8);
+    const pad = (W - wide.length) / 2;
+    if (y === 17) for (let b = 0; b < k; b++) {
+      const w = W - 6 - 2 * Math.max(0, b - 1), half = '.'.repeat((W - w) / 2);
+      out.push(half + 'p'.repeat(w / 2 - 1) + (b === Math.floor(k / 2) ? 'RR' : 'pp') + 'p'.repeat(w / 2 - 1) + half);
+    }
+    out.push('.'.repeat(pad) + wide + '.'.repeat(pad));
+  });
+  return paint(out);
+});
+const BITES = ['', 'Munch!', 'Getting full...', 'Trousers feel tight', 'One more bite and...', 'BUUURP!'];
+const GLYPH = {J:['..#','..#','..#','#.#','###'], I:['###','.#.','.#.','.#.','###'], N:['#..#','##.#','#.##','#..#','#..#'],
+  G:['####','#...','#.##','#..#','####'], L:['#..','#..','#..','#..','###'], E:['###','#..','##.','#..','###'], S:['###','#..','###','..#','###']};
+function logo(c) {                                   // chunky letters with snow settled on top
+  c.width = 25; c.height = 16; const g = c.getContext('2d');
+  [['JINGLE', 0, 2, '#d8343b'], ['SIEGE', 3, 10, '#5fae4e']].forEach(([word, x, y, color]) => {
+    for (const ch of word) {
+      const a = GLYPH[ch];
+      a.forEach((row, j) => [...row].forEach((v, i) => {
+        if (v !== '#') return;
+        g.fillStyle = color; g.fillRect(x + i, y + j, 1, 1);
+        if (j === 0) { g.fillStyle = '#f2f6fb'; g.fillRect(x + i, y - 1, 1, 1); }
+      }));
+      x += a[0].length + 1;
+    }
+  });
+}
+
+// Some in-app browsers block storage, so never rely on it.
+const store = {
+  get(k){ try { return localStorage.getItem('jingle.' + k); } catch { return null; } },
+  set(k, v){ try { localStorage.setItem('jingle.' + k, v); } catch {} }
+};
+const beatText = new URLSearchParams(location.search).get('b') || '';
+const beat = /^\d{1,7}$/.test(beatText) ? +beatText : null;      // challenge link: ?b=<score to beat>
+
+// ---------- sound ----------
+let audio, muted = store.get('muted') === '1';
+function wake() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch {} }
+function tone(freq, len, type = 'square', vol = .06, slide = 1) {
+  if (muted || !audio) return;
+  const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime;
+  o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * slide, t + len);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len);
+  o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len);
+}
+// "Jingle Bells" (1857, public domain). It speeds up as the invaders do. 0 = rest.
+const E = 330, F = 349, G4 = 392, C4 = 262, D = 294;
+const TUNE = [E,E,E,0, E,E,E,0, E,G4,C4,D, E,0,0,0, F,F,F,F, F,E,E,E, E,D,D,E, D,0,G4,0,
+              E,E,E,0, E,E,E,0, E,G4,C4,D, E,0,0,0, F,F,F,F, F,E,E,E, G4,G4,F,D, C4,0,0,0];
+
+// ---------- game ----------
+const KINDS = [['pie', 50], ['ginger', 30], ['sprout', 20], ['sprout', 20], ['pudding', 10]];
+const COLS = 7, TOTAL = COLS * KINDS.length;
+const THROWN = ['carrot', 'potato', 'minisprout', 'cane'];
+let cook = {x: 200, y: 66, goal: 200, throwing: 0, dizzy: 0};
+let mode = 'menu', H = 700, floor = 0, time = 0, wave, score, fat, foes, dir, march, frameNo, boss, bonus, bonusIn, shots, canes, gifts, walls,
+  bits, words, man, cool, triple, rapid, safe, foeFire, pause, banner, beatNo = 0, beatIn = 0, shake = 0, endAt = 0;
+const keys = {}; let drag = null;
+
+function reset() {
+  wave = score = 0; fat = 0; shots = []; canes = []; gifts = []; bits = []; words = [];
+  man = {x: 200, y: floor - 22, tilt: 0}; cool = triple = rapid = safe = shake = 0; beatNo = 0;
+  nextWave();
+}
+function nextWave() {
+  wave++; foes = []; canes = []; shots = []; boss = bonus = null; dir = 1; march = .6; frameNo = 0; foeFire = 1.6; pause = 1.5; bonusIn = 9 + Math.random() * 8;
+  Object.assign(cook, {y: 66, goal: 200, throwing: 0, dizzy: 0});
+  if (wave % 4 === 0) {
+    const hp = 12 + wave * 2; boss = {x: 200, y: 185, hp, full: hp, t: 0, hit: 0};
+    banner = 'The Big Pudding!';
+  } else {
+    const top = 138 + Math.min(wave - 1, 6) * 9;
+    KINDS.forEach(([kind, pts], r) => { for (let c = 0; c < COLS; c++) foes.push({kind, pts, x: 50 + c * 42, y: top + r * 34}); });
+    banner = 'Wave ' + wave;
+  }
+  walls = [];                                        // snow-topped chimneys
+  for (const cx of [58, 153, 247, 342]) for (let r = 0; r < 6; r++) for (let c = 0; c < 9; c++)
+    if (!(r > 3 && c > 2 && c < 6)) walls.push({x: cx + (c - 4) * 5, y: floor - 88 + r * 5, snow: r < 2, odd: (r + c) % 3 === 0});
+}
+const hits = (a, b, w, h) => Math.abs(a.x - b.x) < w && Math.abs(a.y - b.y) < h;
+function burst(x, y, colors, n, power = 130) {
+  for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = power * (.3 + Math.random());
+    bits.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, t: 0, s: PX * (1 + Math.random()), color: colors[i % colors.length]}); }
+}
+const say = (text, x, y) => words.push({text, x: Math.max(60, Math.min(340, x)), y, t: 0});
+function chip(o, radius) {                           // a shot knocks bricks out of a chimney
+  if (!walls.some(w => hits(o, w, 5, 6))) return false;
+  walls = walls.filter(w => (w.x - o.x) ** 2 + (w.y - o.y) ** 2 > radius ** 2);
+  burst(o.x, o.y, ['#f2f6fb', '#a5483f'], 4, 60); return true;
+}
+function fire() {
+  if (cool > 0 || pause > .8) return;
+  cool = rapid > 0 ? .19 : .38;
+  for (const vx of triple > 0 ? [-85, 0, 85] : [0]) shots.push({x: man.x, y: man.y - 26, vx});
+  tone(720, .09, 'square', .03, .5);
+}
+function hurt() {
+  if (safe > 0 || mode !== 'play') return;
+  fat++; safe = 1.6; triple = rapid = 0; shake = .7; canes = [];
+  say(BITES[fat], man.x, man.y - 42); burst(man.x, man.y - 10, ['#ee8434', '#5fae4e', '#edc27a'], 22, 170); tone(190 - fat * 18, .35, 'sawtooth', .1, .5);
+  if (fat >= FULL) { tone(95, 1, 'sawtooth', .14, .6); over('He ate too much!'); }
+}
+function over(why) { if (mode !== 'play') return; mode = 'dying'; endAt = 1.3; $('detail').textContent = why; }
+function drop(x, y) {
+  const kind = fat > 0 && Math.random() < .3 ? 'slim' : Math.random() < .5 ? 'triple' : 'rapid';
+  gifts.push({x, y, kind});
+}
+
+function step(dt) {
+  time += dt;
+  if (mode !== 'play') return;
+  cool -= dt; triple -= dt; rapid -= dt; safe -= dt;
+  // the diner
+  const move = (keys.ArrowRight || keys.KeyD ? 1 : 0) - (keys.ArrowLeft || keys.KeyA ? 1 : 0), was = man.x;
+  man.x += move * 290 * dt;
+  if (drag) man.x += Math.max(-620 * dt, Math.min(620 * dt, drag.goal - man.x));
+  man.x = Math.max(26, Math.min(WIDTH - 26, man.x));
+  man.tilt += (Math.max(-1, Math.min(1, (man.x - was) / dt / 300)) * .13 - man.tilt) * Math.min(1, dt * 12);
+  if (drag || keys.Space || keys.ArrowUp) fire();
+
+  stepCook(dt);
+  if (pause > 0) { pause -= dt; }
+  else if (boss) stepBoss(dt);
+  else stepFoes(dt);
+
+  if (!boss && pause <= 0 && !bonus && (bonusIn -= dt) < 0) { const s = Math.random() < .5 ? 1 : -1; bonus = {x: s > 0 ? -30 : 430, y: 108, s}; bonusIn = 16; }
+  if (bonus) { bonus.x += bonus.s * 95 * dt; if (bonus.x < -40 || bonus.x > 440) bonus = null; }
+
+  for (const s of shots) {
+    s.x += s.vx * dt; s.y -= 480 * dt;
+    if (s.y < -10 || chip(s, 7)) { s.dead = 1; continue; }
+    const f = foes.find(f => hits(s, f, 17, 16));
+    if (f) {
+      s.dead = f.dead = 1; score += f.pts; burst(f.x, f.y, [COLORS[{pie:'o', ginger:'b', sprout:'g', pudding:'B'}[f.kind]], '#f2f6fb'], 10);
+      tone(240, .14, 'square', .05, .4); foes = foes.filter(f => !f.dead);
+      if (Math.random() < .08) drop(f.x, f.y);
+      continue;
+    }
+    const c = canes.find(c => !c.dead && hits(s, c, 7, 12));
+    if (c) { s.dead = c.dead = 1; score += 5; burst(c.x, c.y, ['#f2f6fb', '#d8343b'], 6, 80); continue; }
+    if (bonus && hits(s, bonus, 24, 14)) {
+      s.dead = 1; const pts = 100 + 50 * Math.floor(Math.random() * 5); score += pts; say('Turkey! +' + pts, bonus.x, bonus.y + 22);
+      burst(bonus.x, bonus.y, ['#c67a3c', '#f5c24b'], 18); drop(bonus.x, bonus.y); bonus = null; tone(520, .35, 'triangle', .12, 2); continue;
+    }
+    if (cook.dizzy <= 0 && hits(s, cook, 21, 24)) {
+      s.dead = 1; cook.dizzy = 2.5; score += 25; say('Knocked out! +25', cook.x, cook.y + 44); burst(s.x, cook.y, ['#f2f6fb'], 12, 110); tone(880, .3, 'triangle', .1, .4); continue;
+    }
+    if (boss && hits(s, boss, 56, 52)) {
+      s.dead = 1; boss.hp--; boss.hit = .07; score += 10; burst(s.x, s.y, ['#7a4327', '#f2f6fb'], 4, 80); tone(140, .07, 'square', .05, .7);
+      if (boss.hp <= 0) {
+        const pts = 500 + wave * 50; score += pts; say('+' + pts, boss.x, boss.y); burst(boss.x, boss.y, ['#7a4327', '#f2f6fb', '#d8343b', '#f5c24b'], 70, 260);
+        drop(boss.x, boss.y); boss = null; shake = 1; tone(110, .8, 'sawtooth', .12, .3);
+      }
+    }
+  }
+  shots = shots.filter(s => !s.dead);
+
+  for (const c of canes) {
+    c.x += (c.vx || 0) * dt; c.y += c.vy * dt;
+    if (c.y > floor + 4 || chip(c, 9)) c.dead = 1;
+    else if (hits(c, man, 20 + girth(fat) * 2.3, 20)) { c.dead = 1; hurt(); }
+  }
+  canes = canes.filter(c => !c.dead);
+  for (const p of gifts) {
+    p.y += 105 * dt;
+    if (hits(p, man, 32 + girth(fat) * 2.5, 24)) {
+      p.dead = 1; score += 25; tone(660, .3, 'triangle', .12, 2);
+      if (p.kind === 'slim' && fat > 0) { fat--; say('Slimmed down!', p.x, p.y - 30); }
+      else if (p.kind === 'triple') { triple = 9; say('Three forks', p.x, p.y - 30); }
+      else { rapid = 9; say('Fast forks', p.x, p.y - 30); }
+    } else if (p.y > floor + 10) p.dead = 1;
+  }
+  gifts = gifts.filter(p => !p.dead);
+  if (mode === 'play' && !foes.length && !boss) { score += 100; tone(523, .5, 'triangle', .14, 2); nextWave(); }
+}
+
+function stepFoes(dt) {
+  const left = foes.length / TOTAL, gap = (.06 + .5 * left) * Math.max(.6, 1.05 - wave * .05);
+  if ((march -= dt) <= 0) {
+    march = gap; frameNo ^= 1;
+    const edge = foes.some(f => dir > 0 ? f.x > WIDTH - 26 : f.x < 26);
+    if (edge) { dir = -dir; for (const f of foes) f.y += 15; } else for (const f of foes) f.x += dir * 8;
+    for (const f of foes) {
+      if (f.y > floor - 105) walls = walls.filter(w => !hits(f, w, 17, 16));
+      if (f.y > floor - 34) { shake = 1; return over('Christmas dinner reached the village.'); }
+    }
+  }
+}
+function lob(x, y, vx, vy) { canes.push({x, y, vx, vy, kind: THROWN[Math.floor(Math.random() * 4)], spin: (Math.random() < .5 ? -1 : 1) * (3 + Math.random() * 4)}); }
+function stepCook(dt) {                              // the cook throws all the food
+  cook.throwing -= dt; cook.dizzy -= dt;
+  if (boss) { cook.x = boss.x; cook.y = boss.y - 72; }       // riding the giant pudding
+  else if (cook.dizzy <= 0) {
+    const gap = cook.goal - cook.x, go = (120 + Math.min(wave, 10) * 9) * dt;
+    if (Math.abs(gap) <= go) cook.goal = Math.random() < .4 ? Math.max(30, Math.min(370, man.x)) : 30 + Math.random() * 340;
+    else cook.x += Math.sign(gap) * go;
+  }
+  if (pause > 0 || cook.dizzy > 0 || (foeFire -= dt) > 0) return;
+  cook.throwing = .28; tone(300, .12, 'triangle', .05, .6);
+  if (boss) {
+    foeFire = 1.7 - (1 - boss.hp / boss.full) * .5; const n = wave > 4 ? 5 : 3, aim = (man.x - boss.x) / 3;
+    for (let i = 0; i < n; i++) lob(cook.x, cook.y, aim + (i - (n - 1) / 2) * 62, 175);
+  } else {
+    foeFire = Math.max(.42, 1.3 - wave * .1) * (.6 + Math.random() * .8);
+    lob(cook.x + 14, cook.y, Math.max(-55, Math.min(55, (man.x - cook.x) * .25)), 175 + Math.min(wave, 10) * 11);
+  }
+}
+function stepBoss(dt) {
+  boss.t += dt; boss.hit -= dt; const anger = 1 - boss.hp / boss.full;
+  boss.x = 200 + Math.sin(boss.t * (.8 + anger * .5)) * 130; boss.y = 185 + Math.sin(boss.t * 1.7) * 22;
+}
+
+function effects(dt) {
+  for (const b of bits) { b.t += dt; b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 260 * dt; }
+  for (const w of words) w.t += dt;
+  bits = bits.filter(b => b.t < .7); words = words.filter(w => w.t < 1.2); shake = Math.max(0, shake - dt * 3);
+  if (mode === 'play' && (beatIn -= dt) <= 0) {
+    const n = TUNE[beatNo++ % TUNE.length], pace = boss ? .5 : foes.length / TOTAL;
+    beatIn = .14 + .11 * pace;
+    if (n) tone(n, .13, 'triangle', .07); if (beatNo % 4 === 1) tone(65, .09, 'square', .035);
+  }
+  if (mode === 'dying' && (endAt -= dt) <= 0) finish();
+}
+
+// ---------- drawing ----------
+const canvas = $('c'), g = canvas.getContext('2d');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+let scale = 1, left = 0, vw = 0, vh = 0, dpr = 1;
+function resize() {
+  dpr = Math.min(devicePixelRatio || 1, 2); vw = innerWidth; vh = innerHeight;
+  canvas.width = vw * dpr; canvas.height = vh * dpr;
+  scale = Math.min(vw / WIDTH, vh / 620); left = (vw - WIDTH * scale) / 2; H = vh / scale;
+  // On tall phones the spare height goes below the village, where your thumb rests.
+  const old = floor; floor = Math.min(H - 34, 690);
+  if (man) { man.y = floor - 22; for (const w of walls) w.y += floor - old; }
+}
+function pic(name, x, y, frame = 0, size = PX, angle = 0) {
+  const s = SPRITE[name][frame], w = s.width * size, h = s.height * size;
+  if (angle) { g.save(); g.translate(x, y); g.rotate(angle); g.drawImage(s, -w / 2, -h / 2, w, h); g.restore(); }
+  else g.drawImage(s, x - w / 2, y - h / 2, w, h);
+}
+function scenery() {
+  const wide = left / scale + 1, L = -wide, W = WIDTH + 2 * wide;
+  if (mode !== 'menu') {
+    g.fillStyle = '#f7e8b8'; g.beginPath(); g.arc(330, 150, 34, 0, TAU); g.fill();
+    g.fillStyle = '#14203f'; g.beginPath(); g.arc(317, 142, 30, 0, TAU); g.fill();
+  }
+  g.fillStyle = '#22335e'; g.beginPath(); g.moveTo(L, H);                          // far hills
+  for (let x = 0; x <= W; x += 10) g.lineTo(L + x, floor - 62 - 26 * Math.sin((L + x) / 83) - 12 * Math.sin((L + x) / 31)); g.lineTo(L + W, H); g.fill();
+  for (let i = Math.floor(L / 46); i * 46 < L + W; i++) {                             // trees
+    const x = i * 46 + 13 * Math.sin(i * 9), y = floor + 2, s = 1 + .35 * Math.sin(i * 5);
+    g.fillStyle = '#1c4a43'; for (let k = 0; k < 3; k++) { g.beginPath(); g.moveTo(x, y - (46 - k * 11) * s); g.lineTo(x - (7 + k * 4) * s, y - (28 - k * 12) * s); g.lineTo(x + (7 + k * 4) * s, y - (28 - k * 12) * s); g.fill(); }
+  }
+  g.fillStyle = '#dfe9f5'; g.fillRect(L, floor, W, H - floor + 2);
+  g.fillStyle = '#f2f6fb'; g.fillRect(L, floor, W, 5);
+  for (let i = Math.floor(L / 90); i * 90 < L + W; i++) {                             // village below
+    const x = i * 90 + 24, y = floor + 26; if (y + 4 > H) break;
+    g.fillStyle = '#7a4327'; g.fillRect(x, y - 11, 24, 15); g.fillStyle = '#f5c24b'; g.fillRect(x + 4, y - 6, 5, 5); g.fillRect(x + 15, y - 6, 5, 5);
+    g.fillStyle = '#d8343b'; g.beginPath(); g.moveTo(x - 4, y - 10); g.lineTo(x + 12, y - 21); g.lineTo(x + 28, y - 10); g.fill();
+  }
+  g.fillStyle = '#f2f6fb';                                                           // snowfall
+  for (let k = 0; k < 90; k++) {
+    const t = calm ? 0 : time, z = 1 + k % 3, x = L + (((k * .61803 % 1) * W + Math.sin(t * .7 + k) * 9) % W), y = ((k * .7548 % 1) * floor + t * z * 13) % floor;
+    g.globalAlpha = .2 + z * .13; g.fillRect(x, y, z, z);
+  }
+  g.globalAlpha = 1;
+}
+function drawCook() {
+  const out = cook.dizzy > 0; pic('cook', cook.x, cook.y, cook.throwing > 0 ? 1 : 0, PX, out ? Math.sin(time * 10) * .12 : 0);
+  if (out) for (let i = 0; i < 3; i++) { const a = time * 5 + i * TAU / 3; g.fillStyle = '#f5c24b'; g.fillRect(cook.x + Math.cos(a) * 24 - 2.5, cook.y - 22 + Math.sin(a) * 6, 5, 5); }
+}
+function draw() {
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.fillStyle = '#14203f'; g.fillRect(0, 0, vw, vh);
+  const j = calm ? 0 : shake * (Math.random() - .5) * 12;
+  g.setTransform(dpr * scale, 0, 0, dpr * scale, (left + j) * dpr, 0); g.imageSmoothingEnabled = false;
+  scenery();
+  if (mode === 'menu') {
+    if (vh > 560) ['pie', 'ginger', 'sprout', 'pudding'].forEach((k, i) => pic(k, 95 + i * 70, floor - 72, Math.floor(time * 2 + i) % 2));
+    cook.x = 200 + Math.sin(time * .8) * 110; cook.throwing = Math.sin(time * 4) > .5 ? 1 : 0; drawCook(); pic('diner', 200 + Math.sin(time) * 60, floor - 22); return;
+  }
+  for (const w of walls) { g.fillStyle = w.snow ? '#f2f6fb' : w.odd ? '#8a3a35' : '#a5483f'; g.fillRect(w.x - 2.5, w.y - 2.5, 5.2, 5.2); }
+  for (const f of foes) pic(f.kind, f.x, f.y, frameNo);
+  if (boss) {
+    pic('pudding', boss.x, boss.y, Math.floor(time * 3) % 2, PX * 4 * (boss.hit > 0 ? 1.05 : 1));
+    g.fillStyle = '#141a2e'; g.fillRect(100, 48, 200, 9); g.fillStyle = '#d8343b'; g.fillRect(101, 49, 198 * boss.hp / boss.full, 7);
+  }
+  drawCook();
+  if (bonus) pic('turkey', bonus.x, bonus.y + Math.sin(time * 9) * 3);
+  for (const s of shots) pic('fork', s.x, s.y, 0, 2, s.vx / 480);
+  g.fillStyle = '#fff';
+  for (const c of canes) {                          // a pale streak marks thrown food apart from the marching rows
+    g.globalAlpha = .35; g.fillRect(c.x - 1.5 - (c.vx / c.vy) * 14, c.y - 24, 3, 14); g.globalAlpha = 1;
+    pic(c.kind, c.x, c.y, 0, PX, time * c.spin);
+  }
+  for (const p of gifts) pic('gift', p.x, p.y, 0, PX, Math.sin(time * 5) * .15);
+  if (mode !== 'over' && (mode === 'dying' || safe <= 0 || Math.floor(time * 12) % 2)) {
+    const wobble = mode === 'dying' ? 1 + .06 * Math.sin(endAt * 40) : 1;
+    pic('diner', man.x, floor + 2 - SPRITE.diner[fat].height * PX / 2, fat, PX * wobble, man.tilt);
+  }
+  for (const b of bits) { g.globalAlpha = 1 - b.t / .7; g.fillStyle = b.color; g.fillRect(b.x, b.y, b.s, b.s); }
+  g.globalAlpha = 1; g.textAlign = 'center'; g.fillStyle = '#fff';
+  const font = 'px ui-monospace,Consolas,Menlo,"Courier New",monospace';
+  g.font = '700 16' + font; for (const w of words) { g.globalAlpha = 1 - (w.t / 1.2) ** 3; g.fillText(w.text, w.x, w.y - w.t * 20); }
+  g.globalAlpha = 1;
+  if (mode === 'play' && pause > 0) { g.font = '700 32' + font; g.fillStyle = '#f5c24b'; g.fillText(banner, 200, boss ? 260 : floor - 190); }
+}
+
+// ---------- screens ----------
+function begin() {
+  wake(); mode = 'play'; reset(); drag = null; $('start').hidden = $('end').hidden = true; $('hud').hidden = false;
+  $('beat').textContent = beat === null ? '' : 'Beat ' + beat;
+  if (document.activeElement) document.activeElement.blur();
+}
+function finish() {
+  mode = 'over'; drag = null; const old = +store.get('best') || 0, best = Math.max(old, score); store.set('best', best);
+  $('hud').hidden = true; $('final').textContent = score;
+  $('verdict').textContent = beat !== null ? score > beat ? 'You beat them!' : score === beat ? 'A dead heat!' : beat - score + 1 + ' more to win' : score > old && old ? 'New best!' : 'You scored';
+  $('detail').textContent += ' You got to wave ' + wave + '. Best: ' + best + '.';
+  $('copy').textContent = 'Copy challenge link'; $('end').hidden = false; $('end').scrollTop = 0; $('again').focus({preventScroll: true});
+}
+const shareUrl = () => location.origin + location.pathname + '?b=' + score;
+$('play').onclick = $('again').onclick = begin;
+$('fb').onclick = () => {
+  const url = 'https://www.facebook.com/sharer/sharer.php?u=' + encodeURIComponent(shareUrl());
+  if (!open(url, '_blank')) location.href = url;
+};
+$('copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(shareUrl()); $('copy').textContent = 'Link copied'; } catch { prompt('Copy this link:', shareUrl()); }
+};
+const showMute = () => { $('mute').textContent = muted ? 'Sound off' : 'Sound on'; };
+$('mute').onclick = () => { muted = !muted; store.set('muted', muted ? '1' : '0'); showMute(); $('mute').blur(); };
+
+// Drag anywhere: the diner follows your finger's movement, so your thumb need not cover it.
+canvas.addEventListener('pointerdown', e => {
+  if (mode !== 'play') return; e.preventDefault(); try { canvas.setPointerCapture(e.pointerId); } catch {}
+  drag = {id: e.pointerId, x: e.clientX, goal: man.x};
+});
+canvas.addEventListener('pointermove', e => {
+  if (!drag || drag.id !== e.pointerId) return;
+  drag.goal = Math.max(26, Math.min(WIDTH - 26, drag.goal + (e.clientX - drag.x) / scale * 1.25)); drag.x = e.clientX;
+});
+for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => { if (drag && drag.id === e.pointerId) drag = null; });
+addEventListener('keydown', e => { if (mode === 'play') { keys[e.code] = true; if (/^(Arrow|Space)/.test(e.code)) e.preventDefault(); } });
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; drag = null; });
+addEventListener('resize', resize);
+
+logo($('logo')); showMute();
+$('how').textContent = matchMedia('(pointer: coarse)').matches ? 'Drag to move. Forks fly while you hold.' : 'Arrow keys move, Space fires. Or hold and drag the mouse.';
+if (beat !== null) $('intro').textContent = 'A friend scored ' + beat + '. The cook is hurling Christmas dinner. Can you do better?';
+resize(); reset();
+
+let last = performance.now(), spare = 0, shown = -1;
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; spare += dt;
+  while (spare >= 1 / 120) { step(1 / 120); spare -= 1 / 120; }
+  effects(dt); draw();
+  if (score !== shown) $('score').textContent = shown = score;
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
