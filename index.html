@@ -95,6 +95,14 @@ const ART = {
   stilton: ['...cccccc...','.ccuccccucc.','cccccuuccccc','BccccccccccB','BcckcccckccB','BcckcccckccB','BcuckkkkcucB','.BccccccccB.','..BBBBBBBB..', ['..BB....BB..','....BBBB....']],
   grapes: ['.....GG.....','...GGG......','..vvvvvvvv..','.vVvvVvvVvv.','.vwkvvvvkwv.','.vwwvvvvwwv.','..vvkkkkvv..','..VvvVvvVv..','...vvvvvv...','....vVvv....', ['....v..v....','.....vv.....']],
   cracker: ['.oooooooooo.','oBooBooBooBo','oooooooooooo','oowkooookwoo','oowwoooowwoo','ooookkkkoooo','oBooBooBooBo','.oooooooooo.', ['..OO....OO..','....OOOO....']],
+  toffee: ['r..rrrrrr..r','rr.rwwrrr.rr','rRrrrrrrrrRr','rRwkrrrrkwRr','rRwwrrrrwwRr','rRrrkkkkrrRr','rr.rrrrrr.rr','r..rrrrrr..r', ['..RR....RR..','....RRRR....']],
+  coin: ['...yyyyyy...','..yOOOOOOy..','.yOyyyyyyOy.','.yOyyyyyyOy.','.ywkyyyykwy.','.ywwyyyywwy.','.yOykkkkyOy.','..yOOOOOOy..','...yyyyyy...', ['..OO....OO..','....OOOO....']],
+  truffle: ['....BBBB....','..BBwBBwBB..','.BwBBwBBwBB.','.BBBBBBBBBB.','.BwkBBBBkwB.','.BwwBBBBwwB.','.BBBkkkkBBB.','ycycycycycyc','.ycycycycyc.', ['..yy....yy..','....yyyy....']],
+  jelly: ['..PPPPPPPP..','.PqPPPqPPPP.','PPPPPPPPPqPP','PPwkPPPPkwPP','PPwwPPPPwwPP','PqPPkkkkPPqP','PPPPPPPPPPPP','.qPPqPPqPPq.', ['..PP....PP..','....PPPP....']],
+  sandwich: ['.bbbbbbbbbb.','bccccccccccb','bcckcccckccb','bcckcccckccb','bccckkkkcccb','gGggGggGggGg','qPqqPqqPqqPq','bccccccccccb','.bbbbbbbbbb.', ['..bb....bb..','....bbbb....']],
+  curry: ['...wwww.....','..wwwwyyyy..','.wwwyynyyny.','RRRRRRRRRRRR','rrwkrrrrkwrr','rrwwrrrrwwrr','.rrrkkkkrrr.','..rrrrrrrr..','...rrrrrr...', ['..RR....RR..','....RRRR....']],
+  broth: ['.yyngyyygyy.','gggggggggggg','G.GGGGGGGG.G','GGwkGGGGkwGG','.GwwGGGGwwG.','.GGGkkkkGGG.','.GGGGGGGGGG.','..GGGGGGGG..', ['..gg....gg..','....gggg....']],
+  slice: ['..bbbbbbbb..','.bqqqqqqqqb.','bqqcqqqqcqqb','bqwkqqqqkwqb','bqwwqqqqwwqb','bqqqkkkkqqqb','.bqqcqqcqqb.','..bbbbbbbb..', ['..bb....bb..','....bbbb....']],
   turkey: ['......bbbb......','....bbbbbbbb....','...bybbbbbbbb...','..bybbbbbbbbbbb.','..bbbbBBbbbbbbbw','...bbbbbBbbbb.ww','....bbbbbbbb....','..gggGggggGggg..'],
   diner: ['.......rrrr.......','......rrrrrrr.....','.....rrrrrrrrww...','.....wwwwwwwwww...','.....pppppppp.....','.....pwkppwkp.....','....pppprrpppp....','....pppkkkkppp....','.....pprrrrpp.....','...uuupppppuuuu...','..uuuuwwwwwwuuuu..','.uuuuuwwwwwwuuuuu.','.uuuuuuwwwwuuuuuu.','ppuwuuwuwwuwuuwupp','ppuuuuuuuuuuuuuupp','.uuwuuwuuuuwuuwuu.','..uuuuuuuuuuuuuu..','...kkkkkkkkkkkk...','....BBB....BBB....'],
   fork: ['s.s.s','s.s.s','s.s.s','sssss','.sss.','..s..','..s..','..s..','..s..'],
@@ -182,7 +190,9 @@ const COURSES = [
   ['Starters', [['prawns', 'P'], ['soup', 'n'], ['melon', 'g'], ['melon', 'g'], ['roll', 'o']]],
   ['Mains', [['drumstick', 'b'], ['blanket', 'P'], ['sprout', 'g'], ['sprout', 'g'], ['roastie', 'y']]],
   ['Puddings', [['pie', 'o'], ['ginger', 'b'], ['log', 'B'], ['log', 'B'], ['pudding', 'B']]],
-  ['Cheeseboard', [['cheddar', 'y'], ['grapes', 'v'], ['stilton', 'c'], ['stilton', 'c'], ['cracker', 'o']]]
+  ['Cheeseboard', [['cheddar', 'y'], ['grapes', 'v'], ['stilton', 'c'], ['stilton', 'c'], ['cracker', 'o']]],
+  ['Sweets and chocolates', [['toffee', 'r'], ['coin', 'y'], ['truffle', 'B'], ['truffle', 'B'], ['jelly', 'P']]],
+  ['Leftover turkey', [['sandwich', 'c'], ['curry', 'n'], ['broth', 'y'], ['broth', 'y'], ['slice', 'q']]]
 ];
 const POINTS = [50, 30, 20, 20, 10];
 const COLS = 7, TOTAL = COLS * POINTS.length;
@@ -205,9 +215,9 @@ function nextWave() {
     banner = 'The Big Pudding!'; course = 'the Big Pudding';
   } else {
     const top = 138 + Math.min(wave - 1, 6) * 9;
-    const served = wave - 1 - Math.floor(wave / 4), [name, rows] = COURSES[served % 4];   // the Big Pudding is every fourth wave
+    const served = wave - 1 - Math.floor(wave / 4), [name, rows] = COURSES[served % COURSES.length];   // the Big Pudding is every fourth wave
     rows.forEach(([kind, crumbs], r) => { for (let c = 0; c < COLS; c++) foes.push({kind, crumbs, pts: POINTS[r], x: 50 + c * 42, y: top + r * 34}); });
-    banner = served < 4 ? name : 'More ' + (name === 'Cheeseboard' ? 'cheese' : name.toLowerCase()); course = 'the ' + name.toLowerCase();
+    banner = served < COURSES.length ? name : 'More ' + ({Cheeseboard: 'cheese', 'Sweets and chocolates': 'sweets', 'Leftover turkey': 'leftovers'}[name] || name.toLowerCase()); course = 'the ' + name.toLowerCase();
   }
   walls = [];                                        // four dinner plates to hide behind, one square per pixel
   for (const cx of [58, 153, 247, 342]) for (let r = -6; r <= 6; r++) for (let c = -11; c <= 11; c++) {
