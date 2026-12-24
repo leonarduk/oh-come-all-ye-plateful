@@ -69,7 +69,8 @@ button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 'use strict';
 const $ = id => document.getElementById(id);
 const COLORS = {r:'#d8343b', R:'#8c1c28', g:'#5fae4e', G:'#2b6b3f', w:'#f2f6fb', k:'#141a2e', b:'#c67a3c', B:'#7a4327',
-  y:'#f5c24b', p:'#f3c1a0', l:'#9fd0ee', v:'#8e5bc0', o:'#edc27a', O:'#b9803a', s:'#c9d5e4', u:'#3f7fd0', n:'#ee8434'};
+  y:'#f5c24b', p:'#f3c1a0', l:'#9fd0ee', v:'#8e5bc0', o:'#edc27a', O:'#b9803a', s:'#c9d5e4', u:'#3f7fd0', n:'#ee8434',
+  P:'#f08a78', q:'#f7b8a8', c:'#efe6c8', V:'#5e3a8c'};
 const PX = 2.5, WIDTH = 400, TAU = Math.PI * 2;
 
 // ---------- pixel art: one letter per pixel ----------
@@ -82,6 +83,18 @@ const ART = {
     ['..GG....GG..','....GGGG....']],
   pudding: ['...GGrrGG...','....wwww....','..wwwwwwww..','.wwwwwwwwww.','.wwBwwBwwBw.','BBwkBBBBkwBB','BBwwBBBBwwBB','BBBBBBBBBBBB','BBBkkkkkkBBB','.BBBBBBBBBB.',
     ['..kk....kk..','....kkkk....']],
+  prawns: ['..PP.PP.PP..','.PPPPPPPPPP.','.gPPgPPgPPg.','.lqqqqqqqql.','.lwkqqqqkwl.','.lwwqqqqwwl.','..lqkkkkql..','...lqqqql...','.....ll.....', ['...llllll...','....llll....']],
+  soup: ['.nnnnnnnnnn.','nnngnnnngnnn','wwwwwwwwwwww','uuwkuuuukwuu','uuwwuuuuwwuu','.uuukkkkuuu.','..uuuuuuuu..','...uuuuuu...', ['..uu....uu..','....uuuu....']],
+  melon: ['gnnnnnnnnnng','gnwknnnnkwng','gnwwnnnnwwng','ggnnnnnnnngg','.gnnkkkknng.','.ggnnnnnngg.','..gggggggg..','...GGGGGG...', ['..GG....GG..','....GGGG....']],
+  roll: ['...oooooo...','..oowoowoo..','.oooooooooo.','oobooboobooo','oowkooookwoo','bowwoooowwob','bbookkkkoobb','.bbbbbbbbbb.', ['..bb....bb..','....bbbb....']],
+  drumstick: ['....bbbbbb..','...bybbbbbb.','..bybbbbbbbb','..bbwkbbkwbb','..bbwwbbwwbb','..bbbkkkkbbb','...bbbbbbbB.','..wwBBBBBB..','.wwwBBBBBB..', ['wwwwBB..BB..','wwww.BBBB...']],
+  blanket: ['...bbbbbb...','..bbbbbbbb..','..bwkbbkwb..','..bwwbbwwb..','..bbkkkkbb..','.PPPwwPPPww.','.wwPPPwwPPP.','.PPwwPPPwwP.','..bbbbbbbb..', ['..BB....BB..','....BBBB....']],
+  roastie: ['...yyyyyy...','..yygyywyy..','.yywyyyygyy.','.yyyyyyyyyy.','.ywkyyyykwy.','.ywwyyyywwy.','.yOykkkkyOy.','..yyyyyyyy..','...OOOOOO...', ['..OO....OO..','....OOOO....']],
+  log: ['..GGrGG.....','.wwwwwwwwww.','wwBwwwBwwBww','BBBBBBBBBBBB','BBwkBBBBkwBB','BBwwBBBBwwBB','BbBBkkkkBBbB','.BBBBBBBBBB.', ['..bb....bb..','....bbbb....']],
+  cheddar: ['.........yy.','......yyyyy.','...yyyyyyyy.','yyyyyyyyyyyy','yywkyyyykwyy','yywwyyyywwyy','yOyykkkkyyOy','yyyOyyyyyOyy','yyyyyyyyyyyy', ['..OO....OO..','....OOOO....']],
+  stilton: ['...cccccc...','.ccuccccucc.','cccccuuccccc','BccccccccccB','BcckcccckccB','BcckcccckccB','BcuckkkkcucB','.BccccccccB.','..BBBBBBBB..', ['..BB....BB..','....BBBB....']],
+  grapes: ['.....GG.....','...GGG......','..vvvvvvvv..','.vVvvVvvVvv.','.vwkvvvvkwv.','.vwwvvvvwwv.','..vvkkkkvv..','..VvvVvvVv..','...vvvvvv...','....vVvv....', ['....v..v....','.....vv.....']],
+  cracker: ['.oooooooooo.','oBooBooBooBo','oooooooooooo','oowkooookwoo','oowwoooowwoo','ooookkkkoooo','oBooBooBooBo','.oooooooooo.', ['..OO....OO..','....OOOO....']],
   turkey: ['......bbbb......','....bbbbbbbb....','...bybbbbbbbb...','..bybbbbbbbbbbb.','..bbbbBBbbbbbbbw','...bbbbbBbbbb.ww','....bbbbbbbb....','..gggGggggGggg..'],
   diner: ['.......rrrr.......','......rrrrrrr.....','.....rrrrrrrrww...','.....wwwwwwwwww...','.....pppppppp.....','.....pwkppwkp.....','....pppprrpppp....','....pppkkkkppp....','.....pprrrrpp.....','...uuupppppuuuu...','..uuuuwwwwwwuuuu..','.uuuuuwwwwwwuuuuu.','.uuuuuuwwwwuuuuuu.','ppuwuuwuwwuwuuwupp','ppuuuuuuuuuuuuuupp','.uuwuuwuuuuwuuwuu.','..uuuuuuuuuuuuuu..','...kkkkkkkkkkkk...','....BBB....BBB....'],
   fork: ['s.s.s','s.s.s','s.s.s','sssss','.sss.','..s..','..s..','..s..','..s..'],
@@ -164,12 +177,19 @@ const TUNE = [E,E,E,0, E,E,E,0, E,G4,C4,D, E,0,0,0, F,F,F,F, F,E,E,E, E,D,D,E, D
               E,E,E,0, E,E,E,0, E,G4,C4,D, E,0,0,0, F,F,F,F, F,E,E,E, G4,G4,F,D, C4,0,0,0];
 
 // ---------- game ----------
-const KINDS = [['pie', 50], ['ginger', 30], ['sprout', 20], ['sprout', 20], ['pudding', 10]];
-const COLS = 7, TOTAL = COLS * KINDS.length;
+// One course per wave, top row first. The letter is the colour of the crumbs.
+const COURSES = [
+  ['Starters', [['prawns', 'P'], ['soup', 'n'], ['melon', 'g'], ['melon', 'g'], ['roll', 'o']]],
+  ['Mains', [['drumstick', 'b'], ['blanket', 'P'], ['sprout', 'g'], ['sprout', 'g'], ['roastie', 'y']]],
+  ['Puddings', [['pie', 'o'], ['ginger', 'b'], ['log', 'B'], ['log', 'B'], ['pudding', 'B']]],
+  ['Cheeseboard', [['cheddar', 'y'], ['grapes', 'v'], ['stilton', 'c'], ['stilton', 'c'], ['cracker', 'o']]]
+];
+const POINTS = [50, 30, 20, 20, 10];
+const COLS = 7, TOTAL = COLS * POINTS.length;
 const THROWN = ['carrot', 'potato', 'minisprout', 'cane'];
 let cook = {x: 200, y: 66, goal: 200, throwing: 0, dizzy: 0};
 let mode = 'menu', H = 700, floor = 0, time = 0, wave, score, fat, foes, dir, march, frameNo, boss, bonus, bonusIn, shots, canes, gifts, walls,
-  bits, words, man, cool, triple, rapid, safe, foeFire, pause, banner, beatNo = 0, beatIn = 0, shake = 0, endAt = 0;
+  bits, words, man, cool, triple, rapid, safe, foeFire, pause, banner, course, beatNo = 0, beatIn = 0, shake = 0, endAt = 0;
 const keys = {}; let drag = null;
 
 function reset() {
@@ -182,11 +202,12 @@ function nextWave() {
   Object.assign(cook, {y: 66, goal: 200, throwing: 0, dizzy: 0});
   if (wave % 4 === 0) {
     const hp = 12 + wave * 2; boss = {x: 200, y: 185, hp, full: hp, t: 0, hit: 0};
-    banner = 'The Big Pudding!';
+    banner = 'The Big Pudding!'; course = 'the Big Pudding';
   } else {
     const top = 138 + Math.min(wave - 1, 6) * 9;
-    KINDS.forEach(([kind, pts], r) => { for (let c = 0; c < COLS; c++) foes.push({kind, pts, x: 50 + c * 42, y: top + r * 34}); });
-    banner = 'Wave ' + wave;
+    const served = wave - 1 - Math.floor(wave / 4), [name, rows] = COURSES[served % 4];   // the Big Pudding is every fourth wave
+    rows.forEach(([kind, crumbs], r) => { for (let c = 0; c < COLS; c++) foes.push({kind, crumbs, pts: POINTS[r], x: 50 + c * 42, y: top + r * 34}); });
+    banner = served < 4 ? name : 'More ' + (name === 'Cheeseboard' ? 'cheese' : name.toLowerCase()); course = 'the ' + name.toLowerCase();
   }
   walls = [];                                        // four dinner plates to hide behind, one square per pixel
   for (const cx of [58, 153, 247, 342]) for (let r = -6; r <= 6; r++) for (let c = -11; c <= 11; c++) {
@@ -250,7 +271,7 @@ function step(dt) {
     if (s.y < -10 || chip(s, 7)) { s.dead = 1; continue; }
     const f = foes.find(f => hits(s, f, 17, 16));
     if (f) {
-      s.dead = f.dead = 1; score += f.pts; burst(f.x, f.y, [COLORS[{pie:'o', ginger:'b', sprout:'g', pudding:'B'}[f.kind]], '#f2f6fb'], 10);
+      s.dead = f.dead = 1; score += f.pts; burst(f.x, f.y, [COLORS[f.crumbs], '#f2f6fb'], 10);
       tone(240, .14, 'square', .05, .4); foes = foes.filter(f => !f.dead);
       if (Math.random() < .08) drop(f.x, f.y);
       continue;
@@ -421,7 +442,7 @@ function draw() {
   const font = 'px ui-monospace,Consolas,Menlo,"Courier New",monospace';
   g.font = '700 16' + font; for (const w of words) { g.globalAlpha = 1 - (w.t / 1.2) ** 3; g.fillText(w.text, w.x, w.y - w.t * 20); }
   g.globalAlpha = 1;
-  if (mode === 'play' && pause > 0) { g.font = '700 32' + font; g.fillStyle = '#f5c24b'; g.fillText(banner, 200, boss ? 260 : floor - 190); }
+  if (mode === 'play' && pause > 0) { g.font = '700 32' + font; g.fillStyle = '#f5c24b'; const y = boss ? 330 : floor - 180; g.fillText(banner, 200, y); g.font = '700 16' + font; g.fillStyle = '#fff'; g.fillText('Wave ' + wave, 200, y - 34); }
 }
 
 // ---------- screens ----------
@@ -434,7 +455,7 @@ function finish() {
   mode = 'over'; drag = null; const old = +store.get('best') || 0, best = Math.max(old, score); store.set('best', best);
   $('hud').hidden = true; $('final').textContent = score;
   $('verdict').textContent = beat !== null ? score > beat ? 'You beat them!' : score === beat ? 'A dead heat!' : beat - score + 1 + ' more to win' : score > old && old ? 'New best!' : 'You scored';
-  $('detail').textContent += ' You got to wave ' + wave + '. Best: ' + best + '.';
+  $('detail').textContent += ' You got to wave ' + wave + ', ' + course + '. Best: ' + best + '.';
   $('copy').textContent = 'Copy challenge link'; $('end').hidden = false; $('end').scrollTop = 0; $('again').focus({preventScroll: true});
 }
 const shareUrl = () => location.origin + location.pathname + '?b=' + score;
